@@ -1,83 +1,135 @@
-# Physics-Informed Graph Attention Networks for Food Hydrocolloid Rheology
+# PINN-GATv2: Physics-Informed Graph Attention Networks for Food Hydrocolloid Viscosity
 
-Official codebase and benchmark reproduction suite for the manuscript:  
-**"Predicting Non-Linear Rheology of Food Hydrocolloids for Process Engineering via Physics-Informed Graph Attention Networks: A Molecular Topology Benchmark Study"**  
-Submitted to the *Journal of Food Engineering* (Manuscript No.: `JFOODENG-D-26-02541`).
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)
+![PyTorch 2.10](https://img.shields.io/badge/PyTorch-2.10-ee4c2c.svg)
+![PyG 2.8](https://img.shields.io/badge/PyG-2.8-3C2179.svg)
 
----
+Official code and data for the paper
 
-## 1. Overview
+> **Predicting Apparent Viscosity of Food Hydrocolloids from Molecular Graphs with Physics-Informed Graph Attention Networks: A Synthetic Benchmark Study**
+> Muhammad Kashif Khattak, Adnan Idris, Fakhar Ayub, Samira Kanwal, Muhammad Faran Majeed, Tahir Saleem, Irfan Javid, Junaid Rashid
+> *Journal of Food Engineering* (under review), 2026.
 
-Predicting the non-linear rheology of food hydrocolloids directly from chemical structure addresses key formulation challenges in food process engineering. This framework establishes an algorithmic benchmark that maps 2D molecular graphs of biopolymers directly to fluid viscosity across operational coordinates (concentration $C$, temperature $T$, and shear rate $\gamma$) under thermodynamic regularizations.
+<p align="center">
+  <img src="figures/framework.png" width="900" alt="PINN-GATv2 framework">
+</p>
 
-### Core Architecture
-* **Native Graph Formulation:** Extracts 6-dimensional node feature vectors ($Z$, degree, hybridization, aromaticity, formal charge, total valence) directly from canonical SMILES strings using RDKit.
-* **Identity-Isolated Partitioning:** Implements strict 5-Fold GroupKFold cross-validation where an entire biopolymer family is completely withheld during testing, eliminating data leakage.
-* **Multi-Physics Regularization:** Uses PyTorch reverse-mode automatic differentiation (`torch.autograd.grad`) to enforce thermodynamic monotonic thermal thinning ($\partial\hat{\eta}/\partial T \le 0$).
+## Overview
 
----
+PINN-GATv2 maps the molecular graph of a hydrocolloid repeat unit and three process variables to apparent viscosity η(C, T, γ̇):
 
-## 2. Experimental Benchmark Results
+- **Graph encoder.** GATv2 attention layers that receive the RDKit bond order of each edge, followed by per-graph GraphNorm and global sum pooling.
+- **Process branch.** An MLP over concentration C, temperature T and shear rate γ̇, fused with the graph embedding by a Hadamard product.
+- **Physics-informed loss.** Mean squared error on the standardized target plus soft derivative penalties computed by automatic differentiation. The reference setting is λ_T = 0.10 and λ_γ = λ_C = 0.
 
-### A. GNN Architecture Comparison (5-Fold GroupKFold)
-Evaluated across five independent held-out hydrocolloid families (Xanthan Gum, Sodium Alginate, Pectin, Kappa-Carrageenan, Guar Gum):
+The benchmark contains 2,500 synthetic apparent-viscosity points for five hydrocolloid families: Xanthan Gum, Sodium Alginate, Pectin, Kappa-Carrageenan and Guar Gum. The model is evaluated by **leave-one-polymer-family-out cross-validation** with five training seeds (42–46).
 
-| Model Architecture | Input Topology | 5-Fold Mean $R^2$ | 5-Fold Mean MAE (cp) | Key Architectural Properties |
-| :--- | :--- | :--- | :--- | :--- |
-| **PINN-GIN** | Molecular Graph | **0.8969** | **120.09** | Weisfeiler-Lehman isomorphism; isotropic aggregation |
-| **PINN-Transformer** | Molecular Graph | 0.8716 | 168.21 | Self-attention over local neighborhoods |
-| **PINN-GAT (Selected)** | Molecular Graph | **0.8591** | **144.38** | Anisotropic attention ($\alpha_{ij}$); direct XAI explainability |
-| **PINN-MPNN** | Molecular Graph | 0.8582 | 181.60 | Message passing conditioned on bond attributes |
+## Repository structure
 
-PINN-GIN yields slightly higher statistical scores, but PINN-GAT computes directional edge attention weights ($\alpha_{ij}$) across molecular bonds. These coefficients are required for Explainable AI (XAI) feature attribution and chemical group mapping.
-
-### B. Thermodynamic Regularization ($\lambda$) Sensitivity Sweep
-Evaluated on the held-out validation fold (Fold 1: Kappa-Carrageenan):
-
-| Physics Weight ($\lambda$) | Validation $R^2$ | MAE (cp) | Thermal Violation Rate (%) | Optimization Behavior |
-| :--- | :--- | :--- | :--- | :--- |
-| **0.00 (Unconstrained)** | 0.9531 | 102.58 | 0.00% | Fast convergence; unregularized gradient path |
-| **0.01** | 0.9522 | 76.61 | 0.00% | Regularized gradient path; 25.3% error reduction |
-| **0.05** | 0.9372 | 84.58 | 0.00% | Stable parameter trajectories |
-| **0.10 (Baseline)** | 0.9355 | 85.02 | 0.00% | Balanced objective trade-off |
-| **0.50** | 0.9544 | 79.44 | 0.00% | Strict derivative bounding |
-| **1.00** | **0.9767** | **56.75** | 0.00% | Lowest MAE; 44.7% total error suppression |
-
----
-
-## 3. Repository Structure
-
-```text
+```
 PINN-GAT-Food-Rheology/
-├── 01_Data/
-│   └── hydrocolloid_smiles.csv       # Curated biopolymer SMILES strings
-├── figures/                          # High-resolution architectural schematics
-│   ├── figure1_architecture.png
-│   └── graphical_abstract.png
-├── results/                          # Benchmark outputs & validation records
-│   ├── benchmark_gnn_models.csv
-│   └── benchmark_lambda_sweep.csv
-├── train_benchmark.py                # End-to-end training & evaluation pipeline
-├── requirements.txt                  # Python dependencies
-├── LICENSE                           # MIT License
-└── README.md                         # Documentation
-# 1. Clone repository
+├── pinn_gatv2_benchmark.py      # data, model, training, evaluation (single entry point; the code of the paper run)
+├── data/
+│   ├── hydrocolloid_smiles.csv  # SMILES of the five repeat units
+│   ├── benchmark_dataset.csv    # the 2,500-point dataset (seed 42), both targets
+│   ├── graph_attributes.csv     # RDKit graph attributes of the five repeat units (Table 1)
+│   └── fold_assignments.csv     # held-out family of each of the five folds
+├── results/
+│   └── runs.csv                 # PINN-GATv2 results: one row per experiment x setting x fold x seed
+├── scripts/
+│   ├── make_fig3.py             # Figure 3: concentration extrapolation
+│   ├── safe_load.py             # safe loader for store.pt (weights_only=True)
+│   ├── run_all.sh               # full run (Linux/macOS)
+│   └── run_all.bat              # full run (Windows)
+├── figures/
+│   └── framework.png            # Figure 1 (model overview)
+├── requirements.txt
+├── CITATION.cff
+└── LICENSE
+```
+
+## Installation
+
+```bash
 git clone https://github.com/fakharayub1440/PINN-GAT-Food-Rheology.git
 cd PINN-GAT-Food-Rheology
 
-# 2. Set up virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+conda create -n pinn-gat python=3.11 -y
+conda activate pinn-gat
 
-# 3. Install required packages
+# 1) PyTorch for your platform (CPU shown; see https://pytorch.org for CUDA builds)
+pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+# 2) everything else
 pip install -r requirements.txt
-python train_benchmark.py
-5. Dataset DetailsThe dataset contains canonical SMILES strings for 5 standard food-grade hydrocolloids in 01_Data/hydrocolloid_smiles.csv:Sodium Alginate: O=C(O)C1OC(O)C(O)C(O)C1OPectin: CC(=O)OC1C(O)C(OC)OC(C(=O)O)C1OKappa-Carrageenan: OS(=O)(=O)OC1C(O)C(OC2OC(CO)C(O)C(O)C2O)OC(CO)C1OGuar Gum: OCC1OC(O)C(O)C(O)C1OC2OC(CO)C(O)C(O)C2OXanthan Gum: CC1OC(OC2C(CO)OC(O)C(O)C2O)C(O)C(O)C1OOperational parameters span:Concentration ($C$): $0.5\text{ wt\%} \le C \le 5.0\text{ wt\%}$Temperature ($T$): $20.0^\circ\text{C} \le T \le 80.0^\circ\text{C}$Shear Rate ($\gamma$): $1.0\text{ s}^{-1} \le \gamma \le 100.0\text{ s}^{-1}$
-@article{ayub2026predicting,
-  title={Predicting Non-Linear Rheology of Food Hydrocolloids for Process Engineering via Physics-Informed Graph Attention Networks: A Molecular Topology Approach},
-  author={Ayub, Fakhar and collaborators},
-  journal={Journal of Food Engineering},
-  volume={Under Review},
-  year={2026},
-  publisher={Elsevier}
+```
+
+## Quick start (smoke test)
+
+This runs every experiment with 4 epochs and one seed, to check the installation.
+
+```bash
+python pinn_gatv2_benchmark.py --mode quick --smiles-csv data/hydrocolloid_smiles.csv --out outputs_quick --device cpu
+```
+
+## Full run
+
+```bash
+bash scripts/run_all.sh          # Windows: scripts\run_all.bat
+```
+
+- **Run time.** The paper's full run took about 9–10 h on one desktop Intel Core CPU.
+- **Resuming.** The script saves after every experiment. If you start the same command again, it skips the finished `(experiment, model, target, fold, seed)` rows.
+- **Reproducibility.** Data generation, folds and training use fixed seeds. Small numerical differences can occur with other library versions or hardware.
+
+## Results in `results/runs.csv`
+
+| `experiment` | What it holds | Paper |
+|---|---|---|
+| `E1_main` | PINN-GATv2, primary target, λ_T = 0.10 | Tables 3–4, Abstract |
+| `E3_targetB` | PINN-GATv2 on the second target | §6.2 |
+| `E3_controls` | PINN-GATv2 with shuffled graph topology | §6.2 |
+| `E4_ablation` | Ablation rungs A, B, C and E (rung D is `E1_main`) | Table 5 |
+| `E5_penalties` | Derivative-penalty combinations | §6.3 |
+| `E6_sweep` | λ_T sweep | §6.3 |
+
+Each row gives R², MAE, RMSE, the physical-constraint violation rates, the training time and the parameter count for one fold and one seed.
+
+## Main result (primary target, five folds × five seeds)
+
+| Model | R² | MAE (cP) | RMSE (cP) |
+|---|---|---|---|
+| PINN-GATv2 | 0.934 ± 0.009 | 116.3 ± 12.1 | 199.0 ± 11.6 |
+
+Values are the mean ± SD across seeds of the five-fold mean. The benchmark is synthetic, and the model has not been validated on rheometer measurements.
+
+## Command-line options
+
+| Option | Meaning |
+|---|---|
+| `--mode {quick,full}` | `full` = paper setting (100 epochs, seeds 42–46); `quick` = smoke test |
+| `--smiles-csv PATH` | SMILES file (`Name,SMILES`) |
+| `--out DIR` | output folder |
+| `--device {auto,cpu,cuda}` | training device (the paper used `cpu`) |
+| `--epochs N`, `--seeds S ...` | override epochs or seeds |
+| `--speed-test` | time PINN-GATv2 training on CPU/GPU and exit |
+
+## Citation
+
+```bibtex
+@article{khattak2026pinngatv2,
+  title   = {Predicting Apparent Viscosity of Food Hydrocolloids from Molecular Graphs with Physics-Informed Graph Attention Networks: A Synthetic Benchmark Study},
+  author  = {Khattak, Muhammad Kashif and Idris, Adnan and Ayub, Fakhar and Kanwal, Samira and Majeed, Muhammad Faran and Saleem, Tahir and Javid, Irfan and Rashid, Junaid},
+  journal = {Journal of Food Engineering},
+  year    = {2026},
+  note    = {Under review}
 }
+```
+
+## License
+
+This project is released under the [MIT License](LICENSE).
+
+## Contact
+
+For questions about the code, please open a GitHub issue.
