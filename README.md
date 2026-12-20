@@ -1,4 +1,4 @@
-# PINN-GATv2: Physics-Informed Graph Attention Networks for Food Hydrocolloid Viscosity
+# Predicting Apparent Viscosity of Food Hydrocolloids from Molecular Graphs with Physics-Informed Graph Attention Networks: A Synthetic Benchmark Study
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Python 3.11](https://img.shields.io/badge/python-3.11-blue.svg)
