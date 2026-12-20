@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below."
+title: "PINN-GAT-Food-Rheology: PINN-GATv2 synthetic apparent-viscosity benchmark"
+type: software
+license: MIT
+repository-code: "https://github.com/fakharayub1440/PINN-GAT-Food-Rheology"
+authors:
+  - family-names: Khattak
+    given-names: Muhammad Kashif
+  - family-names: Idris
+    given-names: Adnan
+  - family-names: Ayub
+    given-names: Fakhar
+  - family-names: Kanwal
+    given-names: Samira
+  - family-names: Majeed
+    given-names: Muhammad Faran
+  - family-names: Saleem
+    given-names: Tahir
+  - family-names: Javid
+    given-names: Irfan
+  - family-names: Rashid
+    given-names: Junaid
+preferred-citation:
+  type: article
+  title: "Predicting Apparent Viscosity of Food Hydrocolloids from Molecular Graphs with Physics-Informed Graph Attention Networks: A Synthetic Benchmark Study"
+  journal: "Journal of Food Engineering"
+  year: 2026
+  status: submitted
+  authors:
+    - family-names: Khattak
+      given-names: Muhammad Kashif
+    - family-names: Idris
+      given-names: Adnan
+    - family-names: Ayub
+      given-names: Fakhar
+    - family-names: Kanwal
+      given-names: Samira
+    - family-names: Majeed
+      given-names: Muhammad Faran
+    - family-names: Saleem
+      given-names: Tahir
+    - family-names: Javid
+    given-names: Irfan
+  - family-names: Rashid
+      given-names: Junaid
